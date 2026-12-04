@@ -40,6 +40,21 @@ le 2026), e un PDF copiato da Windows conserva la data originale, quindi un dise
 poteva restare invisibile. Su 205.559 PDF in cartelle PDF ne erano cercabili 21.851.
 Le commesse 2016–2023 (~160.000 PDF) restano escluse come prima: non stanno nemmeno nell'archivio OLD.
 
+## Archivio OLD solo la domenica (dal 2026-12-04)
+Rilettura di `Elaborati_Tecnici_OLD` solo la domenica, oppure se la cache manca o ha piu' di 7
+giorni, oppure con `FORCE_OLD=1`: nessun file modificato nell'ultimo anno, ed erano ~4 minuti
+di I/O ogni mattina.
+
+## Notifica errori su Telegram (dal 2026-12-04)
+Ogni errore (share assente, scansione fallita o vuota, cache non scrivibile, numero di PDF
+dimezzato rispetto alla cache precedente) va in `ERRORS`; a fine run `notify_errors` manda un solo
+messaggio nel gruppo **Ufficio Servizi Digitali** (bot NuovoProForgeBot, come dedup e blackout).
+Senza errori non arriva niente. Credenziali in `/volume1/homes/admin/.telegram.env` (mode 600,
+owner admin, solo `TG_TOKEN`/`TG_CHAT` presi da `~/.config/blackout-shutdown.env` di pc-work);
+se il file manca lo script va avanti senza notificare. Provato il 2026-12-04 con una share
+inesistente: messaggio consegnato. Con i PDF dimezzati la cache si aggiorna comunque (puo'
+essere un cambio voluto): la notifica serve a guardarci.
+
 Tempi (2026-12-04, cache calda): scansione Elaborati_Tecnici **2 s** (prima 6 s calda / 72 s fredda),
 script completo 19 s. Lo script esce con errore se **una qualsiasi** share fallisce (prima contava
 solo l'ultima).

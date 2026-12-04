@@ -27,6 +27,36 @@ EXCLUDES=(-E '#snapshot' -E '@eaDir' -E '#recycle')
 ET_EXCLUDES=("${EXCLUDES[@]}" -E 'ANNULLATI_SOSPESI')
 
 FAILED=0
+ERRORS=()
+
+# Notifica degli errori nel gruppo Telegram "Ufficio Servizi Digitali" (bot NuovoProForgeBot,
+# lo stesso di dedup e blackout). Credenziali TG_TOKEN e TG_CHAT in un file mode 600 fuori
+# dal repo; se manca, lo script va avanti senza notificare.
+TG_ENV=/volume1/homes/admin/.telegram.env
+
+err() {
+    echo "$*" >&2
+    ERRORS+=("$*")
+    FAILED=1
+}
+
+notify_errors() {
+    [ "${#ERRORS[@]}" -eq 0 ] && return 0
+    [ -r "$TG_ENV" ] || { echo "telegram: $TG_ENV assente, nessuna notifica" >&2; return 0; }
+    local TG_TOKEN="" TG_CHAT=""
+    # shellcheck disable=SC1090
+    . "$TG_ENV"
+    local text
+    text="⚠️ Ricerca disegni — cache PDF su $(hostname)"$'\n'"$(date '+%Y-%m-%d %H:%M')"$'\n'
+    text+="$(printf -- '- %s\n' "${ERRORS[@]}")"$'\n'
+    text+="Ricerca disegni (web app e postazioni) usa la cache precedente finche' non si corregge."
+    if curl -fsS -m 20 "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TG_CHAT}" --data-urlencode "text=${text}" >/dev/null; then
+        echo "telegram: errori notificati" >&2
+    else
+        echo "telegram: invio fallito" >&2
+    fi
+}
 
 # Scrive la cache di una share: $1 = percorso share, $2.. = comando che stampa
 # l'elenco dei PDF (percorsi relativi alla share), eseguito dentro la share.
@@ -36,31 +66,41 @@ build_cache() {
     local tmp="$out.tmp"
 
     if [ ! -d "$share" ]; then
-        echo "share assente, salto: $share" >&2
-        FAILED=1
+        err "share assente: $share"
         return 1
     fi
 
-    cd "$share" || { FAILED=1; return 1; }
+    cd "$share" || { err "share non accessibile: $share"; return 1; }
 
     if ! "$@" > "$tmp"; then
-        echo "scansione fallita: $share" >&2
+        err "scansione fallita, cache precedente conservata: $share"
         rm -f "$tmp"
-        FAILED=1
         return 1
     fi
 
     # Una cache vuota nasconderebbe l'intera share: meglio tenere la precedente
     if [ ! -s "$tmp" ]; then
-        echo "scansione vuota, cache precedente conservata: $share" >&2
+        err "scansione vuota, cache precedente conservata: $share"
         rm -f "$tmp"
-        FAILED=1
         return 1
     fi
 
-    chmod 666 "$tmp" 2>/dev/null
-    mv -f "$tmp" "$out"
-    echo "$(wc -l < "$out") PDF in $share"
+    local old_n=0 new_n
+    [ -f "$out" ] && old_n=$(wc -l < "$out")
+    new_n=$(wc -l < "$tmp")
+
+    if ! { chmod 666 "$tmp" 2>/dev/null; mv -f "$tmp" "$out"; }; then
+        err "impossibile scrivere la cache: $out"
+        rm -f "$tmp"
+        return 1
+    fi
+    echo "$new_n PDF in $share"
+
+    # Un crollo improvviso (share montata a meta', cartelle spostate) va guardato, ma la
+    # cache si aggiorna lo stesso: puo' anche essere un cambio voluto
+    if [ "$old_n" -gt 0 ] && [ "$new_n" -lt $(( old_n / 2 )) ]; then
+        err "PDF dimezzati in $share: da $old_n a $new_n, controllare"
+    fi
 }
 
 # Elaborati tecnici correnti, eseguito dentro la share
@@ -100,8 +140,18 @@ scan_old() {
 
 build_cache /volume1/Elaborati_Tecnici scan_elaborati_tecnici
 
-# Archivio storico: nessun filtro data, per definizione non viene piu' modificato
-build_cache /volume1/Elaborati_Tecnici_OLD scan_old
+# Archivio storico: nessun filtro data. Non viene piu' modificato (0 file cambiati
+# nell'ultimo anno al 2026-12-04), quindi basta rileggerlo la domenica, o prima se la
+# cache manca o ha piu' di 7 giorni (domenica saltata). Erano ~4 minuti di I/O al giorno.
+OLD_CACHE=/volume1/Elaborati_Tecnici_OLD/.pdf_cache.txt
+if [ "$(date +%u)" -eq 7 ] || [ "${FORCE_OLD:-0}" = 1 ] || [ ! -s "$OLD_CACHE" ] \
+        || [ -n "$(find "$OLD_CACHE" -mtime +6 2>/dev/null)" ]; then
+    build_cache /volume1/Elaborati_Tecnici_OLD scan_old
+else
+    echo "archivio storico: cache del $(date -r "$OLD_CACHE" '+%Y-%m-%d'), si rilegge la domenica"
+fi
+
+notify_errors
 
 # Esito dell'attivita' DSM: errore se una qualsiasi share e' fallita, non solo l'ultima
 exit "$FAILED"
