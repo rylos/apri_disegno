@@ -6,20 +6,47 @@
 ## Come e' schedulato
 Task Scheduler DSM, voce `id=32` in `/etc/crontab` → **06:00 ogni giorno** (la cache risulta
 scritta alle 06:03). Lo script vive in `/volume1/homes/admin/update_pdf_cache.sh`, copia del
-file nel repo; backup della versione precedente in `update_pdf_cache.sh.bak-20260806`.
+file nel repo; backup delle versioni precedenti in `update_pdf_cache.sh.bak-20260806` e
+`update_pdf_cache.sh.bak-20261204` (vecchio filtro mtime di 1 anno).
 
-⚠️ **Non verificato quale path esegue davvero il task**: `synoschedtask` non e' nel PATH via ssh
-e `/usr/syno/etc/synoschedtask.xml` richiede root. Da controllare in DSM se un giorno la cache
-smette di aggiornarsi.
+Verificato il 2026-12-04 (`SYNO.Core.TaskScheduler get v3 id=32`): attività "PDF cache Elaborati_Tecnici",
+owner `admin`, script `/var/services/homes/admin/update_pdf_cache.sh` (= `/volume1/homes/admin/...`),
+notifiche mail spente. Storico: exit 0 ogni giorno, ~5 minuti (quasi tutti per l'archivio OLD).
+`method=run v2` con `real_owner` admin risponde **errore 4803**: per un'esecuzione manuale lanciare
+lo script via ssh come admin (stesso utente dell'attività).
 
 ## Cosa genera
 | share | filtro | voci |
 |---|---|---|
-| `/volume1/Elaborati_Tecnici` | `--changed-within 1y` | 23.841 (2,5 MB) |
+| `/volume1/Elaborati_Tecnici` | commesse con **anno nel percorso >= anno corrente - 1**; cartelle senza anno: `--changed-within 1y`; escluso `ANNULLATI_SOSPESI` | 47.290 (5 MB) al 2026-12-04 |
 | `/volume1/Elaborati_Tecnici_OLD` | nessuno (e' un archivio) | 558.013 (60,4 MB) |
 
-Criterio: PDF che stanno in una cartella il cui **nome contiene "pdf"** (case-insensitive),
+Criterio comune: PDF che stanno in una cartella il cui **nome contiene "pdf"** (case-insensitive),
 esclusi `#snapshot`, `@eaDir`, `#recycle`.
+
+## Criterio Elaborati_Tecnici (scelto da Marco il 2026-12-04, opzione "A")
+La struttura e' `<famiglia>[/<sotto>]/<ANNO>/<YY-XX-SETT>/<commessa>/PDF/` (es.
+`STRUTTURE/2025/25-ST-27/...`, `CABINE/CT/2026/...`). La produzione deve trovare le commesse
+dell'anno corrente e del precedente, non quelle vecchie: lo script trova le cartelle anno
+(`fd -t d --max-depth 4 '^20[0-9]{2}$'`) e scandisce solo quelle >= anno-1 (anche future: a fine
+anno esistono gia' le cartelle dell'anno dopo), senza filtro data. Le cartelle senza anno
+(campioni ELEVANCE, CAMPIONATURA, miniFLEX...) tengono il vecchio filtro mtime di 1 anno, e
+`-E '20[0-9][0-9]'` ne salta le cartelle anno: le commesse vecchie non vengono piu' lette.
+La finestra scorre da sola il 1° gennaio.
+
+**Perche' non il vecchio `--changed-within 1y`**: filtrava sulla data di modifica del file. A
+dicembre 2026 aveva gia' nascosto quasi tutte le commesse 2025 (in cache c'erano in pratica solo
+le 2026), e un PDF copiato da Windows conserva la data originale, quindi un disegno caricato oggi
+poteva restare invisibile. Su 205.559 PDF in cartelle PDF ne erano cercabili 21.851.
+Le commesse 2016–2023 (~160.000 PDF) restano escluse come prima: non stanno nemmeno nell'archivio OLD.
+
+Tempi (2026-12-04, cache calda): scansione Elaborati_Tecnici **2 s** (prima 6 s calda / 72 s fredda),
+script completo 19 s. Lo script esce con errore se **una qualsiasi** share fallisce (prima contava
+solo l'ultima).
+
+Dopo un cambio della cache la web app la rilegge solo alla scadenza dell'indice (8 h dall'ultima
+costruzione). Per forzarla: `docker exec apri_disegno_web rm -f /tmp/apri_disegno_index.json &&
+docker restart apri_disegno_web` (senza il rm il riavvio ricarica l'indice salvato, ancora "fresco").
 
 ## Riscrittura del 2026-08-06 — cosa e' cambiato e perche'
 1. **Una sola invocazione di fd per share**. Prima lo script lanciava `fd` **una volta per ogni
