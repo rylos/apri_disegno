@@ -48,6 +48,7 @@
     </svg>
 
     <div class="container">
+        <div class="topbar" id="topbar">
         <div class="header">
             <div class="title-group">
                 <img src="{{ asset('logo.svg') }}" alt="AreaLifting" class="logo">
@@ -87,6 +88,7 @@
             <span>Cerca anche nell'archivio storico</span>
             <span class="old-hint">558.000 disegni · prima ricerca piu' lenta</span>
         </label>
+        </div>
 
         <div id="spinner" class="htmx-indicator">
             <svg class="spinner" viewBox="0 0 50 50">
@@ -98,7 +100,7 @@
         <div id="results"></div>
 
         <footer class="footer">
-            © 2025-2026 Marco Ziliani · v1.4
+            © 2025-2026 Marco Ziliani · v1.5
         </footer>
     </div>
 
@@ -326,6 +328,12 @@
                 document.getElementById('include-old').checked = true;
             }
         }
+
+        // La .results-header sticky si ferma subito sotto la .topbar, che cambia altezza
+        // con la larghezza della finestra
+        new ResizeObserver(function(entries) {
+            document.body.style.setProperty('--topbar-h', entries[0].target.offsetHeight + 'px');
+        }).observe(document.getElementById('topbar'));
 
         loadTheme();
         loadOldPref();

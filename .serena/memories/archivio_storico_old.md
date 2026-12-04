@@ -86,6 +86,6 @@ negato leggendo quel file porta a conclusioni sbagliate — verificare sempre co
   `elaborati_tecnici` (il carattere dopo il prefisso e' `_`, non `/`)
 - `DB_DISEGNI` e `ELABORATI_TECNICI` ora leggibili da variabile d'ambiente come `ELABORATI_OLD`:
   serviva per poter testare in locale senza i mount
-- Colore viola Tokyo Night (`#5f4b8b` / `#9d7cd8`), badge `OLD`, icona `i-archive`
+- Colore viola `--src-old` = `--fx-accent-2` di Fusion (`#5a3e8e` / `#978af7`, dal 2026-12-04; prima viola Tokyo Night), badge `OLD`, icona `i-archive`
 
 Generazione della cache dell'archivio: `mem:cache_pdf_srv03`. Vedi anche `mem:web_app`.

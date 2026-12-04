@@ -1,4 +1,4 @@
-# App Web - apri_disegno_web (v1.4)
+# App Web - apri_disegno_web (v1.5)
 
 > Dal 2026-08-06 esiste una terza fonte opzionale, l'archivio storico
 > `Elaborati_Tecnici_OLD`, con un indice separato e regole proprie: `mem:archivio_storico_old`.
@@ -7,7 +7,9 @@
 ## Stack
 - **Backend**: Flask 3.0.0 + Gunicorn 21.2.0 (2 worker, timeout 120 s, **`--preload`**), porta 5000
 - **Frontend**: htmx 1.9.10 **servito in locale** (`static/htmx.min.js`, niente CDN)
-- **CSS**: tema Tokyo Night custom, toggle light/dark via cookie
+- **CSS** (dal 2026-12-04, v1.5): tema light/dark di Fusion Portal (rylos/fusion `wwwroot/app.css`, token `--fx-*`), font Inter in `static/fonts/` (OFL), stesso schema di vista-produzione; toggle light/dark via cookie `theme`, classe `dark-theme` su `<body>`. Prima era Tokyo Night.
+  - Colori delle fonti in variabili proprie `--src-db` (verde), `--src-et` (ocra), `--src-old` (viola = `--fx-accent-2` di Fusion, `#5a3e8e`/`#978af7`): devono restare distinti fra loro
+  - **Sticky**: `.topbar` (logo, legenda, ricerca, interruttore archivio) a `top: 0`; `.results-header` a `top: var(--topbar-h)`, valore scritto da un `ResizeObserver` sulla `.topbar`. Nessun antenato con `overflow` diverso da visible/clip, o lo sticky smette di funzionare. La `.topbar` non ha angoli arrotondati: quando è ferma in cima, dagli angoli si vedevano i risultati sotto
 - **Runtime Docker**: python:3.12-slim
 
 ## Architettura dell'indice (differenza chiave dalla CLI)

@@ -7,7 +7,7 @@ Web app per ricerca e visualizzazione disegni PDF da rete aziendale.
 - **Backend**: Flask + Python 3.12
 - **Frontend**: htmx (zero build)
 - **Deploy**: Docker + Portainer
-- **Theme**: Tokyo Night Light/Dark
+- **Theme**: light/dark di Fusion Portal (token `--fx-*`, font Inter), come vista-produzione
 
 ## Funzionalità
 
@@ -18,7 +18,8 @@ Web app per ricerca e visualizzazione disegni PDF da rete aziendale.
 - 🗄️ Archivio storico `Elaborati_Tecnici_OLD` attivabile con un interruttore (default spento)
 - ✨ Evidenziazione del termine cercato nel nome file
 - ⌨️ Scorciatoie: `/` per cercare, `Esc` per pulire
-- 🎨 Theme switcher Tokyo Night (Light/Dark)
+- 🎨 Tema light/dark di Fusion Portal, ricordato in un cookie
+- 📌 Ricerca e riga del conteggio restano in alto scorrendo i risultati
 - 📂 Apertura PDF in nuova tab
 - 🚀 Zero installazione client, zero dipendenze esterne (htmx servito in locale)
 - 🎯 Logo AreaLifting e favicon
@@ -91,9 +92,10 @@ Accesso: `http://localhost:5000`
 apri_disegno_web/
 ├── app.py                 # Flask backend
 ├── templates/
-│   └── index.html         # UI htmx + Tokyo Night theme
+│   └── index.html         # UI htmx
 ├── static/
-│   ├── style.css          # CSS Tokyo Night
+│   ├── style.css          # CSS, token --fx-* di Fusion
+│   ├── fonts/             # Inter (licenza OFL)
 │   ├── htmx.min.js        # htmx self-hosted (no CDN)
 │   ├── favicon.png        # Favicon AreaLifting
 │   └── logo.svg           # Logo AreaLifting
@@ -155,6 +157,8 @@ messe insieme. Per non farla pesare su chi non la usa:
 - Credenziali Samba
 
 ---
+
+**Version 1.5** - Tema Fusion Portal (font Inter), ricerca e conteggio fissi in alto
 
 **Version 1.4** - Archivio storico opzionale, indice in memoria, percorsi UNC Windows, risultati raggruppati con icone
 

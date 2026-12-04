@@ -1,4 +1,4 @@
-# Progetto apri_disegno - v1.4 (web) / v1.3 (CLI)
+# Progetto apri_disegno - v1.5 (web) / v1.3 (CLI)
 
 ## Scopo
 Ricerca e apertura rapida di disegni PDF su rete aziendale, con tre fonti:
@@ -65,6 +65,10 @@ contenuti in una cartella (commessa) il cui nome corrisponde. Le due interfacce 
 ## Client
 Quattro postazioni Linux Mint eseguono la CLI: inventario, catena di avvio e aggiornamenti in
 [[client_linux_mint]].
+
+## Novità v1.5 (solo web, 2026-12-04)
+Tema light/dark di Fusion Portal (token `--fx-*`, font Inter) al posto di Tokyo Night, allineato
+a vista-produzione; ricerca e riga del conteggio sticky in alto. Dettagli in `mem:web_app`.
 
 ## Novità v1.4 (solo web)
 Ricerca opzionale nell'archivio storico `Elaborati_Tecnici_OLD` (interruttore per utente, spento
